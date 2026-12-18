@@ -27,6 +27,8 @@ class Messenger():
     def __init__(self):
         self.publisher = context.socket(zmq.PUB)
         self.publisher.connect("ipc://" + SUB_SOCKET)
+        # ZeroMQ sockets must not be used by several threads at once (e.g. website requests)
+        self.publish_lock = threading.Lock()
 
     def publish(self, topic, message, channel = CHANNELS.OUTBOUND):
         if(len(channel) != 1):
@@ -35,7 +37,8 @@ class Messenger():
         self.publish_raw(transmit.encode(ENCODING))
 
     def publish_raw(self, transmit):
-        self.publisher.send(transmit)
+        with self.publish_lock:
+            self.publisher.send(transmit)
 
 
     def _waiter_thread(self, topic, callback, channels, return_raw):

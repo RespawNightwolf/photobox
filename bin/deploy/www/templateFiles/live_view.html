@@ -1,0 +1,78 @@
+<section class="row-layout">
+    <div class="tile live" id="live">
+        <div class="info" id="live_faces">Verbinde ...</div>
+        <div class="info" id="live_smile">&nbsp;</div>
+        <div class="subtitle liveState" id="live_state">&nbsp;</div>
+    </div>
+</section>
+<section class="tile-layout">
+    <div class="tile" onclick="Toggle_Pause()">
+        <div class="center title" id="pause_title"></div>
+        <div class="center subtitle" id="pause_text"></div>
+    </div>
+</section>
+<script type="text/javascript">
+    // Smiles do not trigger while this page is open, so that the slider can be adjusted in peace.
+    // Without any input the pause ends by itself, in case the page is left open.
+    var PAUSE_MINUTES = 10
+    var paused = true
+    var last_input = Date.now()
+    var started = Date.now()
+
+    function Show_Pause(){
+        document.getElementById("pause_title").textContent = paused ? "Weiter!" : "Pause!"
+        document.getElementById("pause_text").textContent = paused ?
+            "Lass Lächeln wieder Fotos auslösen." : "Lass Lächeln keine Fotos auslösen."
+    }
+    function Toggle_Pause(){
+        paused = !paused
+        last_input = Date.now()
+        Show_Pause()
+    }
+    function Show_Live(faces, smile, state, trigger){
+        document.getElementById("live_faces").textContent = faces
+        document.getElementById("live_smile").textContent = smile
+        document.getElementById("live_state").textContent = state
+        document.getElementById("live").classList.toggle("liveTrigger", trigger)
+    }
+    function Show_Status(status){
+        if(!status.running){
+            // The first answer takes a moment
+            if(Date.now() - started > 4000){
+                Show_Live("Keine Daten", "\u00a0", "Läuft das Programm smiletrigger? Siehe Prozesse.", false)
+            }
+            return
+        }
+        var faces = status.faces == 0 ? "Kein Gesicht" :
+            status.faces == 1 ? "1 Gesicht" : status.faces + " Gesichter"
+        var smile = status.faces == 0 ? "\u00a0" :
+            status.smiles == 0 ? "Kein Lächeln" :
+            status.smiles == 1 ? "1 lächelt" : status.smiles + " lächeln"
+        var state = status.paused ?
+            (status.trigger ? "Würde jetzt auslösen (pausiert)" : "Auslösen durch Lächeln ist pausiert") :
+            (status.trigger ? "Löst aus!" : "Auslösen durch Lächeln ist an")
+        Show_Live(faces, smile, state, status.trigger)
+    }
+    function Poll_Live(){
+        if(document.visibilityState != "visible"){
+            started = Date.now()
+            setTimeout(Poll_Live, 500)
+            return
+        }
+        if(paused && Date.now() - last_input > PAUSE_MINUTES * 60 * 1000){
+            paused = false
+            Show_Pause()
+        }
+        fetch("/smile/live?pause=" + (paused ? 1 : 0), {method: "POST"}).then(function(response){
+            if(!response.ok){ throw new Error(response.status) }
+            return response.json()
+        }).then(Show_Status).catch(function(){
+            Show_Live("Keine Verbindung", "\u00a0", "Die Box antwortet nicht.", false)
+        }).then(function(){
+            setTimeout(Poll_Live, 500)
+        })
+    }
+    document.addEventListener("pointerdown", function(){ last_input = Date.now() })
+    Show_Pause()
+    Poll_Live()
+</script>

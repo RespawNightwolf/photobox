@@ -33,6 +33,11 @@ CAMERA_MAX_IDX = 10
 CAMERA_MAX_FAILS = 50
 # Seconds between checks for settings changed on the website
 SETTINGS_INTERVAL = 1
+# The live view on the website has to renew its request within this time (seconds).
+# Afterwards smiles trigger the shutter again, even if the phone was just switched off.
+LIVE_TIMEOUT = 3
+# Seconds between two updates of the live view
+LIVE_INTERVAL = 0.4
 # Face Resolution (model dependent!)
 SMILE_EVALUATION_RES_W = 32
 SMILE_EVALUATION_RES_H = 32
@@ -44,6 +49,16 @@ logger = assets.tools.get_logger("SMILETRIGGER")
 # ---
 # --- IPC ---
 messenger = ipc.Messenger()
+live_until = 0
+paused_until = 0
+
+def on_live_request(message):
+    global live_until, paused_until
+    live_until = time.monotonic() + LIVE_TIMEOUT
+    if(message == "PAUSE"):
+        paused_until = live_until
+
+messenger.subscribe("SMILELIVE", on_live_request, channels = ipc.CHANNELS.LOCAL)
 # ---
 logger.info("Starting up")
 # --- Loading ML Modules ---
@@ -109,6 +124,8 @@ camera_fails = 0
 settings = None
 last_settings_check = 0
 smile_threshold = 0
+last_live_update = 0
+live_trigger = None
 while(bRun):
     # Apply settings from the website without a restart
     if(settings is None or time.time() > last_settings_check + SETTINGS_INTERVAL):
@@ -117,11 +134,8 @@ while(bRun):
         if(new_settings != settings):
             settings = new_settings
             smile_threshold = assets.settings.smile_threshold(settings["smile_sensitivity"])
-            face_threshold = assets.settings.face_threshold(settings["face_sensitivity"])
-            face_detection.setConfThreshold(face_threshold)
-            logger.info("Sensitivity: smile {s} (> {st}), face {f} (>= {ft})".format(
-                s = settings["smile_sensitivity"], st = smile_threshold,
-                f = settings["face_sensitivity"], ft = face_threshold
+            logger.info("Smile sensitivity {s} (> {st})".format(
+                s = settings["smile_sensitivity"], st = smile_threshold
             ))
     # Get next image
     (grabbed, frame) = camera.read()
@@ -200,7 +214,25 @@ while(bRun):
             faces = num_faces,
             smiles = num_smiles), end="\r")
         
-    if(num_faces > 0 and num_smiles/num_faces >= 0.5 and
+    is_trigger = num_faces > 0 and num_smiles/num_faces >= 0.5
+    is_paused = time.monotonic() < paused_until
+
+    if(time.monotonic() < live_until):
+        # Keep a trigger between two updates, otherwise short smiles would not be shown
+        if(is_trigger):
+            live_trigger = (num_faces, num_smiles)
+        if(time.monotonic() >= last_live_update + LIVE_INTERVAL):
+            last_live_update = time.monotonic()
+            live_faces, live_smiles = live_trigger or (num_faces, num_smiles)
+            messenger.publish("SMILESTATUS", "{f},{s},{t},{p}".format(
+                f = live_faces, s = live_smiles,
+                t = int(live_trigger is not None), p = int(is_paused)
+            ), ipc.CHANNELS.LOCAL)
+            live_trigger = None
+    else:
+        live_trigger = None
+
+    if(is_trigger and not is_paused and
        time.time() > time_of_last_trigger + SECONDS_BETWEEN_TRIGGERS):
         messenger.publish("SHUTTER", "NOW")
         time_of_last_trigger = time.time()

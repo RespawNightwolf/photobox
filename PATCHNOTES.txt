@@ -5,6 +5,34 @@ Neueste Version steht oben.
 
 
 ------------------------------------------------------------
+Version 2.2                                       18.12.2026
+Status: mit simulierter Hardware getestet,
+        NOCH NICHT auf dem Raspberry Pi getestet
+------------------------------------------------------------
+
+NEU
+- Webseite, Seite "Lächeln": Live-Anzeige, wie viele Gesichter gerade
+  erkannt werden und wie viele davon lächeln. Grün bedeutet: Das
+  würde für ein Foto reichen. Ein Kamerabild wird nicht übertragen.
+- Solange die Seite offen ist, löst Lächeln keine Fotos aus. So lässt
+  sich der Regler in Ruhe einstellen. Taster und Webseite lösen
+  weiterhin aus.
+- Knopf "Weiter!" / "Pause!": schaltet das Auslösen durch Lächeln auf
+  der offenen Seite ein oder aus.
+
+GEÄNDERT
+- Der Regler "Gesichter" aus Version 2.1 ist wieder entfernt.
+  Gesichter werden immer mit dem bisherigen festen Wert erkannt.
+- Der Regler "Lächeln" heißt jetzt "Empfindlichkeit".
+- Nachrichten zwischen den Programmen sind gegen gleichzeitige
+  Zugriffe abgesichert.
+
+BITTE BEACHTEN
+- Die Pause endet etwa 3 Sekunden nach dem Verlassen der Seite oder
+  Sperren des Handys, spätestens 10 Minuten nach der letzten Eingabe.
+
+
+------------------------------------------------------------
 Version 2.1                                       18.12.2026
 Status: mit simulierter Hardware getestet,
         NOCH NICHT auf dem Raspberry Pi getestet

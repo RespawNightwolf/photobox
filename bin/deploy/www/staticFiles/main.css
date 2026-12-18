@@ -145,3 +145,13 @@ body {
     border-radius: 50%;
     background: white;
 }
+.live {
+    padding: 24px 4em;
+    text-align: center;
+}
+.liveTrigger {
+    background-color: lightgreen;
+}
+.liveState {
+    font-size: 38px;
+}

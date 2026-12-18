@@ -39,6 +39,8 @@
         {% endif %}
         {% endfor %}
     </section>
+    {% elif section['sectiontype'] == "live" %}
+    {% include 'live_view.html' %}
     {% elif section['sectiontype'] == "sliders" %}
     <section class="row-layout">
         {% for elem in section['elems'] %}

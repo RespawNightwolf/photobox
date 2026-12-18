@@ -20,15 +20,7 @@ LEVEL_MAX = 9
 LEVEL_DEFAULT = 5
 
 DEFAULTS = {
-    "smile_sensitivity" : LEVEL_DEFAULT,
-    "face_sensitivity"  : LEVEL_DEFAULT
-}
-
-# Minimum confidence of YuNet for something to count as a face
-FACE_THRESHOLDS = {
-    1: 0.98, 2: 0.96, 3: 0.94, 4: 0.92,
-    5: 0.90,
-    6: 0.80, 7: 0.70, 8: 0.60, 9: 0.50
+    "smile_sensitivity" : LEVEL_DEFAULT
 }
 
 _lock = threading.Lock()
@@ -68,6 +60,3 @@ def save(changes):
 def smile_threshold(level):
     # Output of the smile model has to exceed this value, 0 means "50 % sure"
     return float(LEVEL_DEFAULT - level)
-
-def face_threshold(level):
-    return FACE_THRESHOLDS[level]

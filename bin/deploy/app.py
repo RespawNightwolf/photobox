@@ -2,7 +2,9 @@
 import flask
 import ipc
 import secretary
+import logging
 import threading
+import time
 from assets import tools
 import assets.config
 import assets.settings
@@ -86,14 +88,9 @@ def smile():
     settings = assets.settings.load()
     sliders = [{
         "key"   : "smile_sensitivity",
-        "text"  : "Lächeln",
+        "text"  : "Empfindlichkeit",
         "low"   : "nur bei deutlichem Lächeln",
         "high"  : "schon bei leichtem Lächeln"
-    },{
-        "key"   : "face_sensitivity",
-        "text"  : "Gesichter",
-        "low"   : "nur klar erkennbare Gesichter",
-        "high"  : "auch undeutliche Gesichter"
     }]
     for slider in sliders:
         slider["value"] = settings[slider["key"]]
@@ -101,6 +98,8 @@ def smile():
         slider["max"] = assets.settings.LEVEL_MAX
         slider["default"] = assets.settings.LEVEL_DEFAULT
     sections = [{
+        "sectiontype"   : "live"
+    },{
         "sectiontype"   : "sliders",
         "elems"         : sliders
     },{
@@ -108,10 +107,44 @@ def smile():
         "elems"         : [{
             "onclick"   : "Reset_Settings()",
             "title"     : "Standard!",
-            "subtitle"  : "Setze beide Regler zurück."
+            "subtitle"  : "Setze den Regler zurück."
         }]
     }]
     return flask.render_template("standard_page.html", sections=sections, title=title, ret="index")
+
+# Live view: The page polls /smile/live, which passes the request on to smiletrigger.
+# smiletrigger only answers (and pauses) as long as these requests keep coming.
+LIVE_MAX_AGE = 2
+smile_status = None
+smile_status_time = 0
+
+def on_smile_status(message):
+    global smile_status, smile_status_time
+    faces, smiles, trigger, paused = message.split(",")
+    smile_status = {
+        "faces"     : int(faces),
+        "smiles"    : int(smiles),
+        "trigger"   : trigger == "1",
+        "paused"    : paused == "1"
+    }
+    smile_status_time = time.monotonic()
+
+messenger.subscribe("SMILESTATUS", on_smile_status, channels = ipc.CHANNELS.LOCAL)
+
+class LiveRequestFilter(logging.Filter):
+    """Keeps the frequent requests of the live view out of the log"""
+    def filter(self, record):
+        return "/smile/live" not in record.getMessage()
+
+logging.getLogger("werkzeug").addFilter(LiveRequestFilter())
+
+@app.route("/smile/live", methods=["POST"])
+def smile_live():
+    paused = flask.request.args.get("pause") == "1"
+    messenger.publish("SMILELIVE", "PAUSE" if paused else "WATCH", ipc.CHANNELS.LOCAL)
+    if(smile_status is None or time.monotonic() > smile_status_time + LIVE_MAX_AGE):
+        return {"running" : False}
+    return dict(smile_status, running = True)
 
 @app.route("/settings", methods=["POST"])
 def save_settings():

@@ -114,13 +114,16 @@ Auslösen
 [ ] 20 Fotos hintereinander ohne Aussetzer
 
 Empfindlichkeit (Webseite > "Lächeln")
+[ ] Live-Anzeige zeigt die richtige Anzahl Gesichter
+[ ] Lächeln: Die Anzeige wird grün, es wird aber KEIN Foto ausgelöst
+[ ] Taster löst trotzdem aus
 [ ] Regler verschieben: "Gespeichert" erscheint
-[ ] "Lächeln" auf 1: löst nur noch bei deutlichem Lächeln aus
-[ ] "Lächeln" auf 9: löst schon bei leichtem Lächeln aus
-[ ] "Gesichter" auf 9: prüfen, ob Fehlauslösungen dazukommen
-[ ] Box neu starten: Die Regler stehen noch wie eingestellt
-[ ] Passende Stufen für eure Box notieren:
-    Lächeln ____   Gesichter ____
+[ ] Stufe 1: nur deutliches Lächeln zählt
+[ ] Stufe 9: schon leichtes Lächeln zählt
+[ ] "Weiter!" antippen: Lächeln löst wieder aus
+[ ] Seite verlassen: Lächeln löst nach etwa 3 Sekunden wieder aus
+[ ] Box neu starten: Der Regler steht noch wie eingestellt
+[ ] Passende Stufe für eure Box notieren: ____
 
 Diashow (falls ihr sie nutzt)
 [ ] Startet und wechselt die Bilder
