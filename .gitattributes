@@ -1,0 +1,13 @@
+*.py            text eol=lf
+*.sh            text eol=lf
+*.rc            text eol=lf
+*.conf          text eol=lf
+*.rules         text eol=lf
+*.mount         text eol=lf
+mntusbtop       text eol=lf
+umntusbtop      text eol=lf
+*.onnx          binary
+*.tflite        binary
+*.ttf           binary
+*.pb            binary
+model_32_lite   binary
