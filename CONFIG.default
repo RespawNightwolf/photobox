@@ -1,23 +1,49 @@
+# Vorlage: nach /home/pi/photobox/CONFIG kopieren.
+# Alle Werte in <...> muessen durch die eigenen ersetzt werden.
+# GPIO-Nummern in BCM-Zaehlung.
+
 [Basic]
 name = raspi
+# yes: Vorschaufenster der Laechelerkennung ausblenden
 deployment = no
 
-[IO]
+[io]
 slideshow_toggle = yes
 shutdown = yes
+shutter = yes
+status_led = yes
+taster = yes
+countdown = yes
+
+[GPIOs]
+slideshow_toggle = 17
+shutdown_left = 13
+shutdown_right = 22
+shutter = <int>
+status_led = <int>
+taster = <int>
+cd_o = <int>
+cd_ol = <int>
+cd_or = <int>
+cd_m = <int>
+cd_ul = <int>
+cd_ur = <int>
+cd_u = <int>
+
+[SDCard]
+reaction_time = 1.0
+mountpoint = /mnt/usbtop
+dirname = <str>
 
 [Shutdown]
+# no: Befehl zum Herunterfahren wird ignoriert
 enabled = yes
-gpio_left = 13
-gpio_right = 22
 
 [Slideshow]
 enabled = yes
 imagepath = /home/pi/Pictures/
-screentime = 5
+screen_time = 5
 fps = 30
-transition_speed = 1.0
+transit_time = 1.0
 screen_width = 1920
 screen_height = 1080
-gpio_toggle = 17
-

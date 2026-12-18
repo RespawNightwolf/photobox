@@ -1,6 +1,11 @@
-opencv-python
+# Neuere OpenCV-Versionen koennen das mitgelieferte Gesichtsmodell
+# (face_detection_yunet_2022mar.onnx) nicht laden: 4.14 und 5.1 getestet.
+opencv-python==4.6.0.66
+numpy<2
 tflite-runtime
 Flask
 requests
+pyzmq
+supervisor
 RPi.GPIO
 imutils
