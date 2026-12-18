@@ -1,6 +1,5 @@
 #!/home/pi/venvs/photobox/bin/python
 import time
-import imutils
 import sys
 import numpy as np
 import cv2
@@ -10,23 +9,27 @@ import ipc
 import tflite_runtime.interpreter as tflite
 from assets.yunet import YuNet
 
+import assets.config
 import assets.tools
 
 os.environ["DISPLAY"] = ":0.0"
 
+config = assets.config.load()
+
 # --- CONFIG ---
-# Show preview Window
-DEPLOY = False
-# Camera Resolution for Face Detection
+# Hides the preview window if set to yes
+DEPLOY = config["Basic"]["Deployment"]
+# Camera Resolution for Face Detection (height follows from the camera's aspect ratio)
 FACE_DETECTION_RES_W = 400
-FACE_DETECTION_RES_RATIO = 16/9
-FACE_DETECTION_RES_H = int(np.round(FACE_DETECTION_RES_W / FACE_DETECTION_RES_RATIO))
+FACE_DETECTION_RES_H = 225
 
 # Anti Spam Gap
 SECONDS_BETWEEN_TRIGGERS = 3
 time_of_last_trigger = time.time()
 # Maximum Index to look for devices
 CAMERA_MAX_IDX = 10
+# Number of consecutive missing images after which the camera is considered lost
+CAMERA_MAX_FAILS = 50
 # Face Resolution (model dependent!)
 SMILE_EVALUATION_RES_W = 32
 SMILE_EVALUATION_RES_H = 32
@@ -40,10 +43,6 @@ logger = assets.tools.get_logger("SMILETRIGGER")
 messenger = ipc.Messenger()
 # ---
 logger.info("Starting up")
-logger.info("Using {w}x{h} Resolution for Face Detection".format(
-    w = FACE_DETECTION_RES_W,
-    h = FACE_DETECTION_RES_H
-))
 # --- Loading ML Modules ---
 # YuNet from opencv_zoo for face detection
 modelPath = os.path.join(DIR, "assets", "face_detection_yunet_2022mar.onnx")
@@ -84,6 +83,13 @@ logger.info("Camera found on index {idx}".format(idx = idxCamera))
 logger.debug("Camera Resolution: {w}x{h}".format(
     w = input_width, h = input_height
 ))
+# Use the aspect ratio of the camera, YuNet only accepts images of exactly the given size
+FACE_DETECTION_RES_H = int(np.round(FACE_DETECTION_RES_W * input_height / input_width))
+face_detection.setInputSize([FACE_DETECTION_RES_W, FACE_DETECTION_RES_H])
+logger.info("Using {w}x{h} Resolution for Face Detection".format(
+    w = FACE_DETECTION_RES_W,
+    h = FACE_DETECTION_RES_H
+))
 # Calculating "Zoom Level" for Smile Evaluation
 w_zoom = FACE_DETECTION_RES_W / input_width
 h_zoom = FACE_DETECTION_RES_H / input_height
@@ -96,12 +102,22 @@ bRun = True
 logger.info("Starting image processing")
 # Starting the clock for FPS measurement
 last_frame = time.time()
+camera_fails = 0
 while(bRun):
     # Get next image
     (grabbed, frame) = camera.read()
+    if(not grabbed):
+        camera_fails += 1
+        if(camera_fails >= CAMERA_MAX_FAILS):
+            logger.error("Camera does not deliver images anymore.")
+            # Exit code 1 makes supervisor restart the program
+            sys.exit(1)
+        time.sleep(0.1)
+        continue
+    camera_fails = 0
     # Shrink it for Face Detection
-    frame_face_detection = imutils.resize(frame,
-        width = FACE_DETECTION_RES_W, height = FACE_DETECTION_RES_H)
+    frame_face_detection = cv2.resize(frame,
+        (FACE_DETECTION_RES_W, FACE_DETECTION_RES_H), interpolation = cv2.INTER_AREA)
     # Make it Black and White for Smile Evaluation
     frame_smile_evaluation = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     
