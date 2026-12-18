@@ -34,30 +34,39 @@ class OutputManager():
     def __init__(self):
         self.GPIOs["StatusLED"] = config["GPIOs"]["Status_LED"]
         self.GPIOs["Shutter"] = config["GPIOs"]["Shutter"]
-        self._blinking[self.GPIOs["StatusLED"]] = False
+        self.led_lock = threading.Lock()
         self.shutter_lock = threading.Lock()
 
-    def _blink(self, gpio):
-        self._blinking[gpio] = True
-        while(self._blinking[gpio]):
+    def _blink(self, gpio, stop):
+        while(not stop.is_set()):
             GPIO.output(gpio, not GPIO.input(gpio))
-            time.sleep(0.2)
-        GPIO.output(gpio, GPIO.LOW)
-            
+            stop.wait(0.2)
+
+    def _stop_blinking(self, gpio):
+        # Wait for the thread to end, so that it cannot overwrite the final LED state
+        if(gpio in self._blinking):
+            thread, stop = self._blinking.pop(gpio)
+            stop.set()
+            thread.join()
+
     def StatusLED(self, message):
         gpio = self.GPIOs["StatusLED"]
-        if(message == "STARTBLINKING"):
-            logger.debug("Status LED blinking on")   
-            if(not self._blinking[gpio]):
-                thread = threading.Thread(target = self._blink, args=(gpio, ), daemon = True)
-                thread.start()
-        elif(message == "STOPBLINKING"):
-            self._blinking[gpio] = False
-            logger.debug("Status LED blinking off")
-            GPIO.output(gpio, GPIO.HIGH)
-        elif(message == "STOP"):
-            logger.debug("Status LED off")
-            GPIO.output(gpio, GPIO.LOW)
+        with self.led_lock:
+            if(message == "STARTBLINKING"):
+                logger.debug("Status LED blinking on")
+                if(gpio not in self._blinking):
+                    stop = threading.Event()
+                    thread = threading.Thread(target = self._blink, args=(gpio, stop), daemon = True)
+                    self._blinking[gpio] = (thread, stop)
+                    thread.start()
+            elif(message == "STOPBLINKING"):
+                self._stop_blinking(gpio)
+                logger.debug("Status LED blinking off")
+                GPIO.output(gpio, GPIO.HIGH)
+            elif(message == "STOP"):
+                self._stop_blinking(gpio)
+                logger.debug("Status LED off")
+                GPIO.output(gpio, GPIO.LOW)
 
     def _display(self, symbol):
         segments = ["o", "ol", "or", "m", "ul", "ur", "u"]
@@ -81,10 +90,14 @@ class OutputManager():
 
     def Countdown(self, start):
         logger.info("Countdown activated")
+        # Without a display the countdown only delays the shutter
+        has_display = config["io"]["Countdown"]
         for i in range(start):
-            self._display(start - i)
+            if(has_display):
+                self._display(start - i)
             time.sleep(1)
-        self._display(None)
+        if(has_display):
+            self._display(None)
 
     def shutter(self, msg):
         if(msg == "NOW"):
@@ -93,14 +106,20 @@ class OutputManager():
             countdown = True
 
         if(self.shutter_lock.acquire(False)):
-            if(countdown):
-                self.Countdown(3)
-            gpio = self.GPIOs["Shutter"]
-            logger.info("Shutter activated!")
-            GPIO.output(gpio, GPIO.LOW)
-            time.sleep(.45)
-            GPIO.output(gpio, GPIO.HIGH)
-            self.shutter_lock.release()
+            # Always release the lock, otherwise an error would block the shutter until restart
+            try:
+                if(countdown):
+                    self.Countdown(3)
+                if(config["io"]["Shutter"]):
+                    gpio = self.GPIOs["Shutter"]
+                    logger.info("Shutter activated!")
+                    GPIO.output(gpio, GPIO.LOW)
+                    try:
+                        time.sleep(.45)
+                    finally:
+                        GPIO.output(gpio, GPIO.HIGH)
+            finally:
+                self.shutter_lock.release()
             
         
 
