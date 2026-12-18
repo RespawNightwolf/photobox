@@ -1,0 +1,159 @@
+ANLEITUNG: FOTOBOX V2 AUF DEM PI TESTEN
+=======================================
+
+Das Wichtigste vorweg:
+- Getestet wird mit einer ZWEITEN microSD-Karte.
+- Die jetzige Karte bleibt unverändert. Geht etwas schief, steckt ihr
+  sie einfach wieder ein, und die Box läuft wie vorher.
+- Den Test nicht direkt vor einem Kundentermin machen.
+
+
+IHR BRAUCHT
+-----------
+[ ] eine zweite microSD-Karte, am besten eine Nummer größer als die
+    jetzige (gleich große Karten sind manchmal minimal kleiner)
+[ ] einen Kartenleser am PC
+[ ] auf dem PC so viel freien Speicher, wie die jetzige Karte groß ist
+[ ] Internet für den Pi (zum Herunterladen von V2)
+[ ] das Passwort des Pi
+
+
+TEIL 1: KARTE KOPIEREN (am PC)
+------------------------------
+Programme:
+- Win32 Disk Imager     https://sourceforge.net/projects/win32diskimager/
+- Raspberry Pi Imager   https://www.raspberrypi.com/software/
+
+ACHTUNG: Fragt Windows beim Einstecken, ob die Karte formatiert werden
+soll, immer auf ABBRECHEN klicken!
+
+ 1. Pi ausschalten und die jetzige microSD-Karte herausnehmen.
+    (Gemeint ist die Karte im Pi, nicht die in der Kamera.)
+ 2. Karte in den PC stecken und Win32 Disk Imager öffnen.
+ 3. Bei "Image File" einen neuen Dateinamen angeben,
+    z. B. fotobox_sicherung.img, und bei "Device" die Karte wählen.
+ 4. Auf "Read" klicken. NICHT auf "Write", das würde die Karte
+    überschreiben!
+ 5. Warten, bis es fertig ist. Karte herausnehmen, beschriften
+    ("ORIGINAL") und sicher weglegen.
+ 6. Jetzt die ZWEITE Karte einstecken und Raspberry Pi Imager öffnen.
+ 7. Als Betriebssystem "Eigenes Image" und die Datei aus Schritt 3
+    wählen, als Ziel die zweite Karte.
+ 8. Angebotene Anpassungen (Name, WLAN, Passwort) ablehnen, dann
+    schreiben lassen.
+ 9. Zweite Karte in den Pi stecken und einschalten.
+10. Prüfen: Die Box muss jetzt genauso laufen wie vorher.
+    Erst dann mit Teil 2 weitermachen.
+
+Die Datei fotobox_sicherung.img aufheben, sie ist euer Backup.
+Sie enthält Passwörter, also nicht weitergeben oder hochladen.
+
+
+TEIL 2: V2 AUFSPIELEN
+---------------------
+1. Am PC das Programm "PowerShell" öffnen und mit dem Pi verbinden.
+   PI-ADRESSE durch die IP-Adresse der Box ersetzen:
+
+     ssh pi@PI-ADRESSE
+
+   Beim Eintippen des Passworts ist nichts zu sehen, das ist normal.
+
+Die folgenden Befehle einzeln kopieren und jeweils Enter drücken.
+
+2. V2 herunterladen:
+
+     cd /home/pi
+
+     git clone -b fehler-beheben https://github.com/RespawNightwolf/photobox photobox_v2
+
+3. Prüfen, ob auf dem Pi eigene Änderungen am Code sind:
+
+     git --git-dir=photobox_v2/.git --work-tree=photobox diff --stat origin/main
+
+   - Kommt NICHTS: alles gut, weiter mit Schritt 4.
+   - Werden Dateien aufgelistet: STOPP. Die Ausgabe erst an Claude
+     schicken, sonst gehen diese Änderungen in V2 verloren.
+
+4. Nachsehen, was bei "deployment" und "Shutdown" eingestellt ist:
+
+     grep -A2 -iE "^.(Basic|Shutdown)" photobox/CONFIG
+
+   Steht unter [Shutdown] "enabled = yes", kann die Box ab V2 wirklich
+   über Taster und Webseite heruntergefahren werden.
+
+5. Eure Einstellungen und Standardbilder übernehmen:
+
+     cp photobox/CONFIG photobox_v2/
+
+     cp -r photobox/bin/deploy/assets/SCREENSAVER photobox_v2/bin/deploy/assets/
+
+   Kommt bei einem der Befehle eine Fehlermeldung: STOPP und nachfragen.
+
+6. Alte Version beiseitelegen, V2 einsetzen und neu starten:
+
+     mv photobox photobox_alt && mv photobox_v2 photobox
+
+     sudo reboot
+
+WICHTIG: Keine Pakete installieren oder aktualisieren (kein "pip
+install", kein "apt upgrade"). V2 läuft mit dem, was schon da ist.
+
+
+TEIL 3: PRÜFLISTE
+-----------------
+Grundlagen
+[ ] Webseite der Box öffnet sich: http://PI-ADRESSE
+[ ] Unter "Prozesse" laufen dieselben Programme wie vorher (RUNNING)
+
+Auslösen
+[ ] Taster: Countdown läuft, die Kamera löst genau EINMAL aus
+    (Der erste Druck nach dem Start wird ignoriert, das war schon so.)
+[ ] Webseite "Snap!": löst sofort aus
+[ ] Webseite "3..2..1..": Countdown, dann genau ein Foto
+[ ] Lächelerkennung: löst bei Lächeln aus, sonst nicht
+[ ] 20 Fotos hintereinander ohne Aussetzer
+
+Diashow (falls ihr sie nutzt)
+[ ] Startet und wechselt die Bilder
+[ ] Webseite "Husch!": schaltet die Diashow um
+[ ] Eine Textdatei in "kaputt.jpg" umbenennen und in den Bilderordner
+    legen: Die Diashow läuft trotzdem weiter. Datei danach löschen.
+
+USB-Stick (falls ihr ihn nutzt)
+[ ] Webseite "Rauswerfen!": LED blinkt kurz und leuchtet dann dauerhaft
+[ ] Stick abziehen: LED geht aus
+[ ] Stick am PC prüfen: Die Bilder sind da und lassen sich öffnen
+
+Herunterfahren (zum Schluss)
+[ ] Webseite "Bye!": fragt nach und fährt die Box dann herunter
+[ ] Dasselbe mit den Tastern an der Box
+    Ein zweiter Pi mit V2 im selben Netz fährt mit herunter.
+
+Dauertest
+[ ] Box 2 bis 3 Stunden laufen lassen und ab und zu auslösen
+
+
+WENN ETWAS NICHT KLAPPT
+-----------------------
+Schnellster Weg zurück: Pi ausschalten, Karte "ORIGINAL" einstecken,
+einschalten.
+
+Oder auf der zweiten Karte zur alten Version zurückwechseln:
+
+     cd /home/pi
+
+     mv photobox photobox_v2 && mv photobox_alt photobox
+
+     sudo reboot
+
+Für die Fehlersuche notieren:
+- Welcher Punkt der Prüfliste hat nicht geklappt?
+- Was ist stattdessen passiert?
+- Webseite > Prozesse > betroffenes Programm > Log: Text kopieren
+
+
+WENN ALLES KLAPPT
+-----------------
+Kurz Bescheid geben. Dann wird der Teststatus in den Patchnotes
+angepasst, und die Änderungen können Timo vorgeschlagen werden.
+Die Karte "ORIGINAL" trotzdem noch eine Weile als Reserve aufheben.
