@@ -10,6 +10,9 @@
         <script type = "text/javascript">
             
             function Exec(cmd, reload = false){
+                if(cmd == "shutdown" && !confirm("Fotobox wirklich herunterfahren?")){
+                    return
+                }
                 var request = new XMLHttpRequest()
                 request.open("GET", "/publish/" + cmd, true)
                 request.send()

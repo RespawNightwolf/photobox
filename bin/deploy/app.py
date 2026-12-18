@@ -107,13 +107,13 @@ def wifi():
     wifi_status = secretary.get_wifi()
     rows = [{
         "text"  :   "Download",
-        "value" :   wifi_status["rx bitrate"]
+        "value" :   wifi_status.get("rx bitrate", "-")
     },{
         "text"  :   "Upload",
-        "value" :   wifi_status["tx bitrate"]  
+        "value" :   wifi_status.get("tx bitrate", "-")  
     },{
         "text"  :   "Signal Stärke",
-        "value" :   wifi_status["signal"]  
+        "value" :   wifi_status.get("signal", "-")  
     }]
     sections = [{
         "sectiontype"   : "rows",
@@ -233,4 +233,4 @@ def publish(cmd):
 
 if(__name__ == "__main__"):
     
-    app.run(debug = True, host="0.0.0.0", port=80)
+    app.run(debug = False, host="0.0.0.0", port=80)
