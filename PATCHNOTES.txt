@@ -1,0 +1,52 @@
+PATCHNOTES - FOTOBOX V2
+=======================
+
+Neueste Version steht oben.
+
+
+------------------------------------------------------------
+Version 2.0                                       18.12.2026
+Status: mit simulierter Hardware getestet,
+        NOCH NICHT auf dem Raspberry Pi getestet
+------------------------------------------------------------
+
+BEHOBEN
+- Herunterfahren: Funktioniert jetzt über Taster und Webseite.
+- USB auswerfen: Die Endlosschleife nach dem Auswerfen ist weg.
+- Status-LED: Leuchtet nach dem Blinken jetzt dauerhaft.
+- Auslöser: Bleibt nach einem Fehler nicht mehr blockiert.
+- Lächelerkennung: Kein Absturz mehr bei 4:3-Kameras (z. B. 640x480).
+- Lächelerkennung: Startet neu, wenn die Kamera keine Bilder mehr liefert.
+- Diashow: Kein Absturz mehr bei defekten oder sehr breiten Bildern
+  oder wenn die Standardbilder (SCREENSAVER) fehlen.
+- Download von der WLAN-SD-Karte: Bilder erscheinen erst, wenn sie
+  vollständig übertragen sind.
+- Webseite: Die WLAN-Seite funktioniert auch ohne WLAN-Verbindung.
+
+GEÄNDERT
+- Webseite: Fragt vor dem Herunterfahren nach.
+- Webseite: Der Debug-Modus ist ausgeschaltet.
+- CONFIG.default: Enthält jetzt alle nötigen Einstellungen.
+- requirements.txt: Fehlende Pakete ergänzt, OpenCV auf 4.6.0.66 festgelegt.
+- Startskripte behalten unter Windows die richtigen Zeilenenden.
+
+BITTE BEACHTEN
+- Die vorhandene CONFIG kann weiter verwendet werden.
+- [Shutdown] enabled = yes: Die Box fährt jetzt wirklich herunter.
+  Ein zweiter Pi mit V2 im selben Netz fährt dabei mit herunter.
+- [Basic] deployment = yes: Blendet jetzt das Vorschaufenster der
+  Lächelerkennung aus.
+- Bedeutung der Status-LED beim USB-Auswerfen:
+    blinkt    = bitte warten
+    leuchtet  = Stick kann entfernt werden
+    aus       = Stick ist entfernt oder das Auswerfen ist fehlgeschlagen
+- OpenCV auf dem Pi nicht aktualisieren: Die Versionen 4.14 und 5.1
+  können das Gesichtsmodell nicht laden.
+
+
+------------------------------------------------------------
+Version 1                                         22.10.2023
+------------------------------------------------------------
+
+- Ursprüngliche Version von Timo-Do:
+  https://github.com/Timo-Do/photobox
