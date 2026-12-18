@@ -55,13 +55,19 @@ class SDCARD:
         return flist
 
             
-    def download(self, fname):
+    def download(self, fname, size):
         logger.info("Starting to download {f}.".format(f = fname))
         response = self.request("http://"+ self.hostname + "/" + self.path + "/" + fname)
         if(response):
-            logger.info("Download finished successfully.")
-            with open(os.path.join(self.dir, fname), "wb") as f:
+            if(len(response.content) != size):
+                logger.warning("Download of {f} is incomplete. Trying again later.".format(f = fname))
+                return
+            # Write to a temporary file first, so that the slideshow never sees half an image
+            target = os.path.join(self.dir, fname)
+            with open(target + ".part", "wb") as f:
                 f.write(response.content)
+            os.replace(target + ".part", target)
+            logger.info("Download finished successfully.")
 
 
     def diff(self, flist):
@@ -106,7 +112,7 @@ while(True):
     jpg_list = [image for image in diff_list if image["name"].upper().endswith("JPG")]
     for image in jpg_list:
         if(is_mounted(mountpoint)):
-            card.download(image["name"])
+            card.download(image["name"], image["size"])
         else:
             on_dismount()
     time.sleep(config["SDCard"]["Reaction_Time"])

@@ -4,6 +4,7 @@ import assets.tools as tools
 
 import cv2
 import os
+import numpy as np
 import random
 import glob
 import sys
@@ -44,15 +45,35 @@ class Slideshow():
 
     def load_image(self, src):
         img = cv2.imread(src)
+        if(img is None):
+            raise ValueError("File is not a readable image.")
         h, w = img.shape[:2]
-        new_h = round(self.SCREEN_WIDTH * h / w)
+        new_h = max(1, round(self.SCREEN_WIDTH * h / w))
         img = cv2.resize(img, (self.SCREEN_WIDTH, new_h), interpolation=cv2.INTER_LINEAR)
     
         if(new_h > self.SCREEN_HEIGHT):
-            crop_upper = round((new_h - self.SCREEN_HEIGHT)/2)
-            crop_lower = new_h - crop_upper - self.SCREEN_HEIGHT
-            img = img[crop_upper:-crop_lower, :]
+            crop_upper = (new_h - self.SCREEN_HEIGHT) // 2
+            img = img[crop_upper:crop_upper + self.SCREEN_HEIGHT, :]
+        elif(new_h < self.SCREEN_HEIGHT):
+            # Wider than the screen: Add black bars, all images need the same size for the transition
+            bar_upper = (self.SCREEN_HEIGHT - new_h) // 2
+            bar_lower = self.SCREEN_HEIGHT - new_h - bar_upper
+            img = cv2.copyMakeBorder(img, bar_upper, bar_lower, 0, 0,
+                cv2.BORDER_CONSTANT, value = (0, 0, 0))
         return img
+
+    def load_default_image(self):
+        # Falls back to a black screen if there is no usable default image
+        default_images = self.get_default_image_list()
+        if(default_images):
+            path = random.choice(default_images)
+            try:
+                return self.load_image(path)
+            except Exception as e:
+                logger.error("Could not load default image {img}: {err}".format(img = path, err = e))
+        else:
+            logger.warning("No default images found in {p}.".format(p = self.DEFAULT_IMAGES))
+        return np.zeros((self.SCREEN_HEIGHT, self.SCREEN_WIDTH, 3), dtype = np.uint8)
 
     def get_list(self, path):
         image_list = []
@@ -88,10 +109,6 @@ class Slideshow():
         while(tshown < self.SCREEN_TIME and (self.running == state)):
             time.sleep(REACTION_TIME)
             tshown += REACTION_TIME
-
-    def get_random_default_image_path(self):
-        default = random.choice(os.listdir(self.DEFAULT_IMAGES))
-        return os.path.join(self.DEFAULT_IMAGES, default)
 
     def get_list_to_pick_from(self, state):
         if(state):
@@ -131,8 +148,7 @@ class Slideshow():
         self.messenger = ipc.Messenger()
         self.messenger.subscribe("TOGGLESCREEN", self.toggle)
         logger.debug("Starting up initial Screensaver.")
-        default_image_path = self.get_random_default_image_path()
-        default_image = self.load_image(default_image_path)
+        default_image = self.load_default_image()
         self.show_image(default_image, self.running)
         self._main_loop()
 
@@ -141,6 +157,12 @@ class Slideshow():
         while(True):
             state = self.running
             list_to_pick_from = self.get_list_to_pick_from(state = state)
+            if(not list_to_pick_from):
+                # Neither photos nor default images available
+                image = self.load_default_image()
+                self.transit_to_image(image, state)
+                self.show_image(image, state)
+                continue
             unseen_images = tools.subtract_lists(list_to_pick_from, self.seen_image_list)
             if(not unseen_images):
                 logger.debug("All pictures have been shown, beginning new set.")
@@ -151,8 +173,8 @@ class Slideshow():
             try:
                 image = self.load_image(image_path)
             except Exception as e:
-                logger.error("Could not load image {img}: {err}".format(img = image_path, err = e.msg))
-                image = self.load_image(self.get_random_default_image_path())
+                logger.error("Could not load image {img}: {err}".format(img = image_path, err = e))
+                image = self.load_default_image()
             
             self.seen_image_list.append(image_path)
             self.transit_to_image(image, state)
