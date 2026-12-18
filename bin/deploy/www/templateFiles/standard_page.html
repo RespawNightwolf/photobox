@@ -39,6 +39,25 @@
         {% endif %}
         {% endfor %}
     </section>
+    {% elif section['sectiontype'] == "sliders" %}
+    <section class="row-layout">
+        {% for elem in section['elems'] %}
+        <div class="tile slider">
+            <div class="sliderHead">
+                <label class="info" for="{{elem['key']}}">{{elem['text']}}</label>
+                <output class="info" id="{{elem['key']}}_value">{{elem['value']}}</output>
+            </div>
+            <input type="range" id="{{elem['key']}}" min="{{elem['min']}}" max="{{elem['max']}}" step="1"
+                value="{{elem['value']}}" data-default="{{elem['default']}}" autocomplete="off"
+                oninput="Show_Setting(this)" onchange="Save_Setting(this)">
+            <div class="sliderHead subtitle">
+                <span>{{elem['low']}}</span>
+                <span class="sliderState" id="{{elem['key']}}_state"></span>
+                <span>{{elem['high']}}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </section>
     {% endif %}
 
 {% endfor %}

@@ -5,6 +5,7 @@ import secretary
 import threading
 from assets import tools
 import assets.config
+import assets.settings
 
 config = assets.config.load()
 messenger = ipc.Messenger()
@@ -22,6 +23,9 @@ def index():
     rows = [{
         "text"  : "Befehle",
         "url"   : "commands"
+    },{
+        "text"  : "Lächeln",
+        "url"   : "smile"
     },{
         "text"  : "Prozesse",
         "url"   : "procs"
@@ -75,6 +79,53 @@ def commands():
     }]
 
     return flask.render_template("standard_page.html", sections=sections, title=title, ret="index")
+
+@app.route("/smile")
+def smile():
+    title = "Lächeln"
+    settings = assets.settings.load()
+    sliders = [{
+        "key"   : "smile_sensitivity",
+        "text"  : "Lächeln",
+        "low"   : "nur bei deutlichem Lächeln",
+        "high"  : "schon bei leichtem Lächeln"
+    },{
+        "key"   : "face_sensitivity",
+        "text"  : "Gesichter",
+        "low"   : "nur klar erkennbare Gesichter",
+        "high"  : "auch undeutliche Gesichter"
+    }]
+    for slider in sliders:
+        slider["value"] = settings[slider["key"]]
+        slider["min"] = assets.settings.LEVEL_MIN
+        slider["max"] = assets.settings.LEVEL_MAX
+        slider["default"] = assets.settings.LEVEL_DEFAULT
+    sections = [{
+        "sectiontype"   : "sliders",
+        "elems"         : sliders
+    },{
+        "sectiontype"   : "tiles",
+        "elems"         : [{
+            "onclick"   : "Reset_Settings()",
+            "title"     : "Standard!",
+            "subtitle"  : "Setze beide Regler zurück."
+        }]
+    }]
+    return flask.render_template("standard_page.html", sections=sections, title=title, ret="index")
+
+@app.route("/settings", methods=["POST"])
+def save_settings():
+    try:
+        return assets.settings.save(flask.request.get_json())
+    except (ValueError, AttributeError):
+        return "Ungültiger Wert", 400
+    except OSError as e:
+        assets.settings.logger.error("Could not save settings: {err}".format(err = e))
+        return "Speichern fehlgeschlagen", 500
+
+@app.route("/settings/reset", methods=["POST"])
+def reset_settings():
+    return assets.settings.save(assets.settings.DEFAULTS)
 
 @app.route("/procs")
 def procs():

@@ -113,6 +113,15 @@ Auslösen
 [ ] Lächelerkennung: löst bei Lächeln aus, sonst nicht
 [ ] 20 Fotos hintereinander ohne Aussetzer
 
+Empfindlichkeit (Webseite > "Lächeln")
+[ ] Regler verschieben: "Gespeichert" erscheint
+[ ] "Lächeln" auf 1: löst nur noch bei deutlichem Lächeln aus
+[ ] "Lächeln" auf 9: löst schon bei leichtem Lächeln aus
+[ ] "Gesichter" auf 9: prüfen, ob Fehlauslösungen dazukommen
+[ ] Box neu starten: Die Regler stehen noch wie eingestellt
+[ ] Passende Stufen für eure Box notieren:
+    Lächeln ____   Gesichter ____
+
 Diashow (falls ihr sie nutzt)
 [ ] Startet und wechselt die Bilder
 [ ] Webseite "Husch!": schaltet die Diashow um

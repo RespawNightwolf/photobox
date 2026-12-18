@@ -65,3 +65,6 @@ class YuNet:
         faces = self._model.detect(image)
         return faces[1]
 
+    def setConfThreshold(self, confThreshold):
+        self._confThreshold = confThreshold
+        self._model.setScoreThreshold(confThreshold)

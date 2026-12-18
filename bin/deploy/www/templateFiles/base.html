@@ -26,6 +26,39 @@
                 request.send()
                 location.reload()
             }
+            function Show_Setting(slider){
+                document.getElementById(slider.id + "_value").textContent = slider.value
+            }
+            function Save_Setting(slider){
+                var state = document.getElementById(slider.id + "_state")
+                var settings = {}
+                settings[slider.id] = Number(slider.value)
+                Show_Setting(slider)
+                state.textContent = "..."
+                fetch("/settings", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify(settings)
+                }).then(function(response){
+                    state.textContent = response.ok ? "Gespeichert" : "Fehler: nicht gespeichert!"
+                }).catch(function(){
+                    state.textContent = "Keine Verbindung zur Box!"
+                })
+            }
+            function Reset_Settings(){
+                document.querySelectorAll("input[type=range]").forEach(function(slider){
+                    slider.value = slider.dataset.default
+                    Show_Setting(slider)
+                })
+                var states = document.querySelectorAll(".sliderState")
+                var show = function(text){ states.forEach(function(state){ state.textContent = text }) }
+                show("...")
+                fetch("/settings/reset", {method: "POST"}).then(function(response){
+                    show(response.ok ? "Gespeichert" : "Fehler: nicht gespeichert!")
+                }).catch(function(){
+                    show("Keine Verbindung zur Box!")
+                })
+            }
 
     </script>  
 

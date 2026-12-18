@@ -10,6 +10,7 @@ import tflite_runtime.interpreter as tflite
 from assets.yunet import YuNet
 
 import assets.config
+import assets.settings
 import assets.tools
 
 os.environ["DISPLAY"] = ":0.0"
@@ -30,6 +31,8 @@ time_of_last_trigger = time.time()
 CAMERA_MAX_IDX = 10
 # Number of consecutive missing images after which the camera is considered lost
 CAMERA_MAX_FAILS = 50
+# Seconds between checks for settings changed on the website
+SETTINGS_INTERVAL = 1
 # Face Resolution (model dependent!)
 SMILE_EVALUATION_RES_W = 32
 SMILE_EVALUATION_RES_H = 32
@@ -103,7 +106,23 @@ logger.info("Starting image processing")
 # Starting the clock for FPS measurement
 last_frame = time.time()
 camera_fails = 0
+settings = None
+last_settings_check = 0
+smile_threshold = 0
 while(bRun):
+    # Apply settings from the website without a restart
+    if(settings is None or time.time() > last_settings_check + SETTINGS_INTERVAL):
+        last_settings_check = time.time()
+        new_settings = assets.settings.load()
+        if(new_settings != settings):
+            settings = new_settings
+            smile_threshold = assets.settings.smile_threshold(settings["smile_sensitivity"])
+            face_threshold = assets.settings.face_threshold(settings["face_sensitivity"])
+            face_detection.setConfThreshold(face_threshold)
+            logger.info("Sensitivity: smile {s} (> {st}), face {f} (>= {ft})".format(
+                s = settings["smile_sensitivity"], st = smile_threshold,
+                f = settings["face_sensitivity"], ft = face_threshold
+            ))
     # Get next image
     (grabbed, frame) = camera.read()
     if(not grabbed):
@@ -151,7 +170,7 @@ while(bRun):
             output_data = smile_evaluation.get_tensor(smile_evaluation_output_details[0]['index'])
             smile = output_data[0][0]
             # Check if smiling
-            if(smile > 0):
+            if(smile > smile_threshold):
                 label = "smiling"
                 num_smiles += 1
                 color = (0, 255, 0)
