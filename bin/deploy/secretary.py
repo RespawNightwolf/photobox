@@ -1,7 +1,9 @@
 #!/home/pi/venvs/photobox/bin/python
 
 import ipc
+import os
 import subprocess
+import threading
 from multicast import get_ip
 import assets.tools
 import assets.config
@@ -13,26 +15,45 @@ server = ServerProxy("http://localhost:9001/RPC2")
 msg = ipc.Messenger()
 config = assets.config.load()
 
+USB_DEVICE = "/dev/usbtop"
+USB_MOUNTPOINT = "/mnt/usbtop"
+umount_lock = threading.Lock()
+
 
 def run_bash(cmd):
     process = subprocess.Popen(cmd.split(), stdout=subprocess.PIPE)
     output, error = process.communicate()
-    return output.decode("ascii")
+    return output.decode("utf-8", errors="replace")
 
-def shutdown():
-    #run_bash("sudo shutdown now")
-    logger.error("Shutdown deactivated ... for now")
+def shutdown(payload):
+    if(not config["Shutdown"]["Enabled"]):
+        logger.warning("Shutdown requested by {s}, but it is disabled in the config.".format(s = payload))
+        return
+    logger.info("Shutdown requested by {s}.".format(s = payload))
+    run_bash("sudo shutdown now")
 
 def umntusbtop(payload):
-    print("Start blinking")
-    msg.publish("STATUSLED", "STARTBLINKING", ipc.CHANNELS.LOCAL)
-    run_bash("/home/pi/photobox/bin/deploy/umntusbtop")
-    print("Stop blinking")
-    msg.publish("STATUSLED", "STOPBLINKING", ipc.CHANNELS.LOCAL)
-    while(run_bash("ls -l /dev/usbtop") != 0):
-        time.sleep(0.1)
-    msg.publish("STATUSLED", "STOP", ipc.CHANNELS.LOCAL)
-    print("LED OFF")
+    # Ignore further requests while one is still being processed
+    if(not umount_lock.acquire(False)):
+        return
+    try:
+        logger.info("Unmounting USB drive.")
+        msg.publish("STATUSLED", "STARTBLINKING", ipc.CHANNELS.LOCAL)
+        run_bash("/home/pi/photobox/bin/deploy/umntusbtop")
+        if(os.path.ismount(USB_MOUNTPOINT)):
+            # LED off: The drive must not be removed
+            logger.error("USB drive could not be unmounted. Do not remove it.")
+            msg.publish("STATUSLED", "STOP", ipc.CHANNELS.LOCAL)
+            return
+        # LED steady: The drive can be removed
+        logger.info("USB drive can be removed.")
+        msg.publish("STATUSLED", "STOPBLINKING", ipc.CHANNELS.LOCAL)
+        while(os.path.exists(USB_DEVICE)):
+            time.sleep(0.1)
+        logger.info("USB drive has been removed.")
+        msg.publish("STATUSLED", "STOP", ipc.CHANNELS.LOCAL)
+    finally:
+        umount_lock.release()
 
 def supervisor_get_process_info(proc = None):
     if(proc is None):
@@ -65,15 +86,16 @@ def get_wifi():
     lines = ret.split("\n")
     info = {}
     for line in lines:
-        if(line.startswith("\t")):
+        if(line.startswith("\t") and ":" in line):
             line = line.replace("\t", "")
-            key, value = line.split(":")
+            key, value = line.split(":", 1)
             info[key] = value.strip()
     return info
 
 
 if __name__ == "__main__":
-    msg.subscribe("UMNTUSB",umntusbtop)
+    msg.subscribe("UMNTUSB", umntusbtop)
+    msg.subscribe("SHUTDOWN", shutdown)
     hostname = config["Basic"]["Name"]
     while(True):
         time.sleep(1)
