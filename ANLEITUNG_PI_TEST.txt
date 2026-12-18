@@ -14,7 +14,8 @@ IHR BRAUCHT
     jetzige (gleich große Karten sind manchmal minimal kleiner)
 [ ] einen Kartenleser am PC
 [ ] auf dem PC so viel freien Speicher, wie die jetzige Karte groß ist
-[ ] Internet für den Pi (zum Herunterladen von V2)
+[ ] PC und Pi im selben WLAN (der Pi braucht KEIN Internet)
+[ ] die Datei photobox_v2.bundle (liegt am PC im Ordner "Fotobox V2")
 [ ] das Passwort des Pi
 
 
@@ -51,20 +52,29 @@ Sie enthält Passwörter, also nicht weitergeben oder hochladen.
 
 TEIL 2: V2 AUFSPIELEN
 ---------------------
-1. Am PC das Programm "PowerShell" öffnen und mit dem Pi verbinden.
-   PI-ADRESSE durch die IP-Adresse der Box ersetzen:
+1. PC mit dem WLAN der Fotobox verbinden und das Programm
+   "PowerShell" öffnen. In den Befehlen PI-ADRESSE durch die
+   IP-Adresse der Box ersetzen (dieselbe wie bei der Webseite).
+   Beim Eintippen des Passworts ist nichts zu sehen, das ist normal.
+
+   Zuerst V2 vom PC auf den Pi kopieren (alles in einer Zeile):
+
+     scp "$HOME\Documents\Claude Sicherung\Fotobox V2\photobox_v2.bundle" pi@PI-ADRESSE:/home/pi/
+
+   Dann mit dem Pi verbinden:
 
      ssh pi@PI-ADRESSE
 
-   Beim Eintippen des Passworts ist nichts zu sehen, das ist normal.
+Ab jetzt laufen die Befehle auf dem Pi. Einzeln kopieren und jeweils
+Enter drücken.
 
-Die folgenden Befehle einzeln kopieren und jeweils Enter drücken.
-
-2. V2 herunterladen:
+2. V2 auspacken:
 
      cd /home/pi
 
-     git clone -b fehler-beheben https://github.com/RespawNightwolf/photobox photobox_v2
+     git clone -b fehler-beheben photobox_v2.bundle photobox_v2
+
+   Kommt "git: command not found": STOPP und nachfragen.
 
 3. Prüfen, ob auf dem Pi eigene Änderungen am Code sind:
 

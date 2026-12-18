@@ -26,6 +26,8 @@ GEÄNDERT
 - Der Regler "Lächeln" heißt jetzt "Empfindlichkeit".
 - Nachrichten zwischen den Programmen sind gegen gleichzeitige
   Zugriffe abgesichert.
+- Anleitung für den Pi-Test: V2 wird jetzt vom PC über das WLAN
+  kopiert. Der Pi braucht dafür kein Internet.
 
 BITTE BEACHTEN
 - Die Pause endet etwa 3 Sekunden nach dem Verlassen der Seite oder
