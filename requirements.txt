@@ -4,7 +4,6 @@ opencv-python==4.6.0.66
 numpy<2
 tflite-runtime
 Flask
-requests
 pyzmq
 supervisor
 RPi.GPIO

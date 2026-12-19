@@ -5,6 +5,23 @@ Neueste Version steht oben.
 
 
 ------------------------------------------------------------
+Version 2.3                                       19.12.2026
+Status: mit simulierter Hardware getestet,
+        NOCH NICHT auf dem Raspberry Pi getestet
+------------------------------------------------------------
+
+ENTFERNT
+- Programm für die WLAN-SD-Karte ("flashair"), weil die Karte nicht
+  mehr genutzt wird. Auf der Webseite unter "Prozesse" fehlt der
+  Eintrag deshalb jetzt.
+
+BITTE BEACHTEN
+- Der Abschnitt [SDCard] in der CONFIG wird nicht mehr gebraucht. Er
+  darf auf dem Pi stehen bleiben und wird ignoriert.
+- USB-Stick und "Rauswerfen!" sind davon nicht betroffen.
+
+
+------------------------------------------------------------
 Version 2.2                                       18.12.2026
 Status: mit simulierter Hardware getestet,
         NOCH NICHT auf dem Raspberry Pi getestet

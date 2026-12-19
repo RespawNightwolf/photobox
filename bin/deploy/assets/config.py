@@ -50,11 +50,6 @@ config["GPIOs"]["cd_ul"] = int
 config["GPIOs"]["cd_ur"] = int
 config["GPIOs"]["cd_u"] = int
 
-config["SDCard"] = {}
-config["SDCard"]["Reaction_Time"] = float
-config["SDCard"]["MountPoint"] = str
-config["SDCard"]["DirName"] = str
-
 config["Shutdown"] = {}
 config["Shutdown"]["Enabled"] = bool
 

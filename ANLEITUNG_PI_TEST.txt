@@ -114,6 +114,7 @@ TEIL 3: PRÜFLISTE
 Grundlagen
 [ ] Webseite der Box öffnet sich: http://PI-ADRESSE
 [ ] Unter "Prozesse" laufen dieselben Programme wie vorher (RUNNING)
+    ("flashair" fehlt jetzt, das ist Absicht.)
 
 Auslösen
 [ ] Taster: Countdown läuft, die Kamera löst genau EINMAL aus
