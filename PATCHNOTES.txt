@@ -19,6 +19,8 @@ BITTE BEACHTEN
 - Der Abschnitt [SDCard] in der CONFIG wird nicht mehr gebraucht. Er
   darf auf dem Pi stehen bleiben und wird ignoriert.
 - USB-Stick und "Rauswerfen!" sind davon nicht betroffen.
+- Anleitung: Herunterfahren mit den beiden Metalltastern genauer
+  beschrieben (beide gleichzeitig etwa 1 Sekunde drücken).
 
 
 ------------------------------------------------------------

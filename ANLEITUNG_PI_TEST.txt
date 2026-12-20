@@ -149,7 +149,13 @@ USB-Stick (falls ihr ihn nutzt)
 
 Herunterfahren (zum Schluss)
 [ ] Webseite "Bye!": fragt nach und fährt die Box dann herunter
-[ ] Dasselbe mit den Tastern an der Box
+[ ] Box wieder einschalten und dasselbe mit den beiden Metalltastern
+    außen: links und rechts GLEICHZEITIG etwa 1 Sekunde drücken.
+    Passiert nichts: loslassen und noch einmal drücken. Nach dem
+    Start kann das erste Drücken ignoriert werden.
+[ ] Nur EINEN der beiden Taster drücken: Es darf nichts passieren
+[ ] Netzstecker erst ziehen, wenn die grüne LED am Pi nicht mehr
+    blinkt (etwa 15 Sekunden warten)
     Ein zweiter Pi mit V2 im selben Netz fährt mit herunter.
 
 Dauertest
